@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-production"
+    ingress.kubernetes.io/enable-cors: "true"
+    ingress.kubernetes.io/cors-origins: "http(s)://*.serviciosoctano.com http(s)://*.gascard.mx"
+  name: goc-echo-server-ingress
+  namespace: production
+spec:
+  ingressClassName: nginx-production
+  tls:
+    - hosts:
+        - ws.serviciosoctano.com
+      secretName: goc-echo-server-production
+  rules:
+    - host: ws.serviciosoctano.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: goc-echo-server-websocket
+                port:
+                  number: 80

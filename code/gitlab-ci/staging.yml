@@ -1,0 +1,45 @@
+staging:
+  image: alpine:3.7
+  stage: staging
+  script:
+    - apk update  && apk add --no-cache curl grep
+    - curl -LO https://storage.googleapis.com/kubernetes-release/release/$(curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt)/bin/linux/amd64/kubectl
+    - chmod +x ./kubectl && mv ./kubectl /usr/local/bin/kubectl
+    - mkdir -p ${HOME}/.kube
+    - cat ${KUBECONFIG} > $HOME/.kube/config
+    - cd kubernetes
+    - kubectl apply -f ./staging/01-common.yml || true
+    - kubectl apply -f ./staging/02-deployments.yml || true
+    - kubectl apply -f ./staging/03-services.yml || true
+    - kubectl apply -f ./staging/04-ingress.yml || true
+    - kubectl apply -f ./staging/05-hpa.yml || true
+    - kubectl rollout restart deployment goc-echo-server -n staging || true
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "staging"'
+  environment:
+    name: staging
+    url: https://ws.staging.serviciosoctano.com
+  needs: ["websocket:staging"]
+  
+stop_staging:
+  image: alpine:3.7
+  stage: staging
+  script:
+    - apk update  && apk add --no-cache curl grep
+    - curl -LO https://storage.googleapis.com/kubernetes-release/release/$(curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt)/bin/linux/amd64/kubectl
+    - chmod +x ./kubectl && mv ./kubectl /usr/local/bin/kubectl
+    - mkdir -p ${HOME}/.kube
+    - cat ${KUBECONFIG} > $HOME/.kube/config
+    - cd kubernetes
+    - kubectl delete -f ./staging/05-hpa.yml || true
+    - kubectl delete -f ./staging/04-ingress.yml || true
+    - kubectl delete -f ./staging/03-services.yml || true
+    - kubectl delete -f ./staging/02-deployments.yml || true
+    - kubectl delete -f ./staging/01-common.yml || true
+  environment:
+    name: staging
+    action: stop
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "staging"'
+      when: delayed
+      start_in: 8 hours

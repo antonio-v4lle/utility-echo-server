@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: goc-echo-server
+  namespace: staging
+  labels:
+    app: goc-echo-server
+    tier: backend
+    layer: websocket
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: goc-echo-server
+      tier: backend
+      layer: websocket
+  template:
+    metadata:
+      labels:
+        app: goc-echo-server
+        tier: backend
+        layer: websocket
+    spec:
+      imagePullSecrets:
+      - name: registry-credentials
+      volumes:
+      - name:  config-file
+        configMap:
+          name: goc-echo-server
+      containers:
+      - name: websocket
+        image: registry.gitlab.com/grupo-octano-dev/back-end/echo-server/websocket:development
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 6001
+        volumeMounts:
+          - name:  config-file
+            mountPath:  /opt/apps/default/laravel-echo-server.json
+            subPath: laravel-echo-server.json
+        command:
+        - laravel-echo-server
+        args:
+        - start
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "80Mi"
+            cpu: "150m"

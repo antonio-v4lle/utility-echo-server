@@ -1,0 +1,12 @@
+image: alpine:3.7
+
+stages:
+  - build_container
+  - staging
+  - deploy
+
+include:
+  - local: 'gitlab-ci/build_images_staging.yml'
+  - local: 'gitlab-ci/build_images_tagged.yml'
+  - local: 'gitlab-ci/staging.yml'
+  - local: 'gitlab-ci/production.yml'

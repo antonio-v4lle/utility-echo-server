@@ -1,0 +1,26 @@
+version: '3'
+
+services:
+  goc_echo_server.websocket:
+    build:
+      context: .
+      target: websocket
+    image: goc-echo-server/websocket
+    ports:
+      - "6001:6001"
+    volumes:
+      - '.:/opt/apps/default'
+    networks:
+      - goc-frontend
+      - goc-backend
+  redis:
+    image: redis
+    ports:
+      - "6379:6379"
+    networks:
+      - goc-backend
+
+networks:
+  goc-frontend:
+  goc-backend:
+    
